@@ -30,6 +30,10 @@ The database is DuckDB behind a Postgres endpoint, so write DuckDB SQL. Filter a
 | `src/schema.py` | column names and types of every table |
 | `src/etl/` | `parse.py` reads the raw XML snapshots, `build_db.py` builds and uploads the database |
 | `src/questions/` | `generate.py` builds questions for any `now` (same rules as the course), `labels.py` builds labelled training questions |
+| `src/features/` | `build.py` the feature table of a split and the only allowed view of the data at `now`, `groups.py` the feature groups |
+| `src/models.py` | models, all with `fit(X, y, weight)` / `predict(X)` |
+| `src/evaluate.py` | train, predict, score and log a run |
+| `results/runs.csv` | every scored run: model, parameters, feature version, commit, scores |
 | `notebooks/` | exploration notebooks; start with `01_task_data_questions.ipynb` |
 | `docs/` | one file per task (see below) |
 
@@ -78,6 +82,19 @@ flowchart LR
 [`src/etl/build_db.py`](src/etl/build_db.py) builds the database from the raw course data: `python -m src.etl.build_db`. Run it again only when new data arrives, such as the test split.
 
 Predictions are a CSV with the columns `question_id` and `prediction` (arrival delay in minutes, early is negative), one row per question.
+
+### Running experiments
+
+1. `python -m src.questions.labels` once, to build the training questions (`data/training_labels.parquet`).
+2. `python -m src.evaluate <model> --eval holdout` to compare and tune: trains on training before 2 Nov, scores on 2–3 Nov.
+3. `python -m src.evaluate <model>` to score on val. Only for milestones, so val stays an honest test.
+4. `python -m src.evaluate <model> --train training,val --eval test` for the final predictions.
+
+Every scored run is added to `results/runs.csv`. Commit it with your change so everyone sees the result.
+
+- **New feature:** add a function to `src/features/groups.py` and to `GROUPS`, then bump `FEATURE_VERSION` in `src/features/build.py`. Features read only the CTEs `q`, `plan`, `chg` and `msg` from `known_sql` in `build.py`, never `changes` or `messages` directly. That way the hiding of DB's forecasts (see [`docs/train-val-mismatch.md`](docs/train-val-mismatch.md)) only has to be added in one place, `known_sql`, and is still to do.
+- **New model:** add a class with `fit` / `predict` and a `params` dict to `src/models.py` and to `MODELS`.
+- **Comparing:** compare runs with the same `features` and `eval`. To judge a feature group, run the same model before and after it.
 
 ### Reporting your work
 
