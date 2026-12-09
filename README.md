@@ -20,7 +20,7 @@ df = query("select * from val.questions limit 5")
 
 The database is DuckDB behind a Postgres endpoint, so write DuckDB SQL. Filter and aggregate in SQL and only fetch what you need: downloads are slow.
 
-`.env` and `scoring/` are git-ignored. Never commit the database URL, course data or the val answers: this repo is public.
+`.env` and `scoring/` are git-ignored. Never commit the database URL or course data: this repo is public.
 
 ### Repo layout
 
@@ -48,6 +48,30 @@ All column names and types are fixed in [`src/schema.py`](src/schema.py). To cha
 | `main.stations` | stations with coordinates, from `stations.json` |
 | `main.weather` | DWD 10-minute temperature, precipitation and wind, in local time |
 | `main.station_weather` | nearest weather station for each station |
+
+How the tables connect, shown for one val question (`val_001111`). Each arrow is labelled with the column that links the two tables. From [`notebooks/01_task_data_questions.ipynb`](notebooks/01_task_data_questions.ipynb), section 2.1.
+
+```mermaid
+flowchart LR
+    Q["<b>questions</b><br/>val_001111"]
+    T["<b>planned_stops</b><br/>train ...-2611041510<br/>RE3, 42 stops"]
+    L["<b>planned_stops</b><br/>stop 20: Angermünde"]
+    G["<b>planned_stops</b><br/>stop 25: Berlin Gesundbrunnen"]
+    C["<b>changes</b><br/>updates of stop 20"]
+    M["<b>messages</b><br/>messages of stop 20"]
+    S["<b>stations</b><br/>eva 8010004"]
+    SW["<b>station_weather</b><br/>eva 8010004 → dwd_id 00164"]
+    W["<b>weather</b><br/>readings of 00164"]
+    Q -- "last_stop_s_id" --> L
+    Q -- "target_s_id" --> G
+    L -- "trip_id" --> T
+    G -- "trip_id" --> T
+    L -- "s_id" --> C
+    L -- "s_id" --> M
+    L -- "eva" --> S
+    S -- "eva" --> SW
+    SW -- "dwd_id" --> W
+```
 
 `planned_stops`, `changes` and `messages` only hold a row when something is new or changed since the previous snapshot. To get the state at time `now`, take the latest row per stop with `snapshot_time <= now`.
 
