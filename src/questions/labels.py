@@ -1,6 +1,6 @@
 """Build training questions and labels for the WHOLE training week.
 
-Questions: question_generator_v3.questions_sql (same rules as the course's val questions).
+Questions: src.questions.generate.questions_sql (same rules as the course's val questions).
 Labels:    method A = changed arrival in the latest fchg version of the target stop, plus:
   1. Confidence:
        confirmed_by_snapshot    = some version was recorded after the arrival time it reports
@@ -25,21 +25,17 @@ Output:
   data/training_labels_all.parquet    every question with all flags (for analysis)
   data/training_labels.parquet        usable rows only: not cancelled and with a label
 
-Run from the repo root:  python notebooks/build_training_labels.py
+Run from the repo root:  python -m src.questions.labels
 """
-import sys
 import time
 from pathlib import Path
-
-HERE = Path(__file__).resolve().parent
-ROOT = HERE.parent
-sys.path.insert(0, str(ROOT))  # repo root, for src/
-sys.path.insert(0, str(HERE))  # notebooks/, for question_generator_v3
 
 import pandas as pd
 
 from src.db import query
-from question_generator_v3 import questions_sql
+from src.questions.generate import questions_sql
+
+ROOT = Path(__file__).resolve().parents[2]
 
 SPLIT = "training"
 STEP_MIN = 60            # one `now` every 60 minutes

@@ -17,14 +17,8 @@ Rules (validated on val, 04.11 08:00: 907/907 questions, last stop 907/907):
 8. Full trips:    all stops of a running train are used, however far ahead they are
                   (night trains from abroad: up to 16 h to the next stop).
 
-Run from the repo root:  python notebooks/question_generator_v3.py
+Run from the repo root:  python -m src.questions.generate
 """
-import sys
-from pathlib import Path
-
-# Make the repo root (and therefore src/) importable, since this file lives in notebooks/
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-
 import pandas as pd
 
 from src.db import query

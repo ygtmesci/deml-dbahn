@@ -7,6 +7,7 @@ Group project for DEML 2026 at TU Berlin (WildMLBench track).
 ## Getting started
 
 1. Clone the repo and install the requirements: `python3 -m venv .venv && .venv/bin/pip install -r requirements.txt`.
+   For the notebooks, register the venv as a Jupyter kernel: `.venv/bin/python -m ipykernel install --user --name deml-dbahn --display-name "Python (deml-dbahn)"`.
 2. Put the `DATABASE_URL` line from our team chat into a file `.env` in the repo root.
 3. Put the course's `scoring/` folder in the repo root.
 
@@ -20,6 +21,19 @@ df = query("select * from val.questions limit 5")
 The database is DuckDB behind a Postgres endpoint, so write DuckDB SQL. Filter and aggregate in SQL and only fetch what you need: downloads are slow.
 
 `.env` and `scoring/` are git-ignored. Never commit the database URL, course data or the val answers: this repo is public.
+
+### Repo layout
+
+| Path | Content |
+|---|---|
+| `src/db.py` | `query(sql)`: run SQL on the team database, get a DataFrame |
+| `src/schema.py` | column names and types of every table |
+| `src/etl/` | `parse.py` reads the raw XML snapshots, `build_db.py` builds and uploads the database |
+| `src/questions/` | `generate.py` builds questions for any `now` (same rules as the course), `labels.py` builds labelled training questions |
+| `notebooks/` | exploration notebooks; start with `01_task_data_questions.ipynb` |
+| `docs/` | one file per task (see below) |
+
+Run modules from the repo root with `python -m`, e.g. `python -m src.questions.labels`.
 
 ### Tables
 
@@ -37,7 +51,7 @@ All column names and types are fixed in [`src/schema.py`](src/schema.py). To cha
 
 `planned_stops`, `changes` and `messages` only hold a row when something is new or changed since the previous snapshot. To get the state at time `now`, take the latest row per stop with `snapshot_time <= now`.
 
-[`src/build_db.py`](src/build_db.py) builds the database from the raw course data. Run it again only when new data arrives, such as the test split.
+[`src/etl/build_db.py`](src/etl/build_db.py) builds the database from the raw course data: `python -m src.etl.build_db`. Run it again only when new data arrives, such as the test split.
 
 Predictions are a CSV with the columns `question_id` and `prediction` (arrival delay in minutes, early is negative), one row per question.
 
@@ -63,6 +77,9 @@ gantt
     dateFormat YYYY-MM-DD
     axisFormat %d %b
     todayMarker off
+
+    section Status
+    Today (9 Dec)                              :active, milestone, 2026-12-09, 0d
 
     section Kickoff and pitch
     Form group, register, email topic          :2026-11-16, 3d
@@ -91,7 +108,7 @@ gantt
     Final presentation                         :crit, milestone, 2027-01-20, 0d
     Act on feedback                            :2027-01-21, 7d
     Code cleanup, reproducible run             :2027-01-18, 17d
-    Documentation                              :2027-01-21, 14d
+    Documentation                              :2026-11-26, 70d
     Code and docs due                          :crit, milestone, 2027-02-03, 0d
 ```
 

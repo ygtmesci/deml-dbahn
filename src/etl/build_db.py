@@ -1,8 +1,8 @@
 """Build the team database from the raw course data in data/.
 
-    .venv/bin/python src/build_db.py          # parse data/ into data/processed/dbahn.duckdb, then upload
-    .venv/bin/python src/build_db.py upload   # upload data/processed/dbahn.duckdb only
-    .venv/bin/python src/build_db.py upload val.changes val.messages   # upload some tables only
+    .venv/bin/python -m src.etl.build_db          # parse data/ into data/processed/dbahn.duckdb, then upload
+    .venv/bin/python -m src.etl.build_db upload   # upload data/processed/dbahn.duckdb only
+    .venv/bin/python -m src.etl.build_db upload val.changes val.messages   # upload some tables only
 
 Only needed when new raw data arrives (e.g. the test split); everyone else reads the database.
 """
@@ -18,9 +18,8 @@ import duckdb
 import pandas as pd
 import pyarrow as pa
 
-import db
-import parse
-import schema
+from src import db, schema
+from src.etl import parse
 
 DATA = parse.DATA
 SCORING = DATA.parent / "scoring"
