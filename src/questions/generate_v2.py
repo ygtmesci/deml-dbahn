@@ -38,7 +38,7 @@ RULE_FILE = ROOT / "data" / "mask_rule.json"
 
 # Version of the question rules below. labels_v2 keeps its per-`now` cache in a folder with this
 # name, so changing the rules never reuses old questions. Bump it whenever questions_sql changes.
-QUESTIONS_VERSION = "q2"
+QUESTIONS_VERSION = "q3"
 
 MASK_RULES = ("after_last_stop", "planned_after_now", "both")
 DEFAULT_RULE = "both"          # used until main() has been run: hides the most, so it can't leak
@@ -49,7 +49,12 @@ DEFAULT_MASK_MESSAGES = True
 HIDDEN_SHARE = 0.10
 VISIBLE_SHARE = 0.50
 HISTORY = "interval 2 day"     # how far back updates are read (trains started within the last 2 days)
+DATA_LAG_MIN = 10   # val: the newest snapshot at `now` is 10 min old (every val `now` starts a fchg gap)
 
+
+def known_until(now):
+    """SQL: snapshots strictly before this are visible at `now` (a snapshot at HH:MM:01 counts as HH:MM)."""
+    return f"timestamp '{now}' - interval {DATA_LAG_MIN - 1} minute"
 
 # ------------------------------------------------------------------ the questions
 
@@ -82,7 +87,7 @@ def questions_sql(split, now):
         select * exclude (rn) from (
             select *, row_number() over (partition by s_id order by snapshot_time desc) as rn
             from {split}.changes
-            where snapshot_time < timestamp '{now}' + interval 1 minute
+            where snapshot_time < {known_until(now)}
         ) where rn = 1
     ),
     stops as (
@@ -182,7 +187,7 @@ def load_rule():
 
 # ------------------------------------------------------------------ the shared masked view
 
-def masked_known_sql(split, now, rule=None, mask_messages=None):
+def masked_known_sql(split, now, rule=None, mask_messages=None, asked_from="q"):
     """CTEs plan, chg and msg (no leading WITH, no trailing comma): the data that may be used at `now`.
 
     Same as known_sql() in src/features/build.py, but DB's forecasts of the asked trains are hidden.
@@ -202,7 +207,7 @@ def masked_known_sql(split, now, rule=None, mask_messages=None):
 
     hide = upcoming_sql(rule, now, idx_of("x.s_id"), "a.last_idx",
                         "coalesce(p.planned_ar, p.planned_dp)")
-    window = (f"x.snapshot_time < timestamp '{now}' + interval 1 minute "
+    window = (f"x.snapshot_time < {known_until(now)} "
               f"and x.snapshot_time >= timestamp '{now}' - {HISTORY}")
     msg_hide = f"a.trip_id is not null and {hide}" if mask_messages else "false"
     return f"""
@@ -220,7 +225,7 @@ def masked_known_sql(split, now, rule=None, mask_messages=None):
     -- the trains that are asked about at `now`, with the index of their last reached stop
     asked as (
         select trip_id, max({idx_of("last_stop_s_id")}) as last_idx
-        from q
+        from {asked_from}
         group by trip_id
     ),
     chg as (
