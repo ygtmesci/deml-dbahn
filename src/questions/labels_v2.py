@@ -53,7 +53,7 @@ import pandas as pd
 
 from src.db import query
 from src.questions.generate_v2 import (HISTORY, QUESTIONS_VERSION, idx_of, leak_check_sql, load_rule,
-                                       questions_sql, questions_values_sql, trip_of, upcoming_sql)
+                                       questions_sql, questions_values_sql, trip_of, upcoming_sql, known_until)
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -77,7 +77,7 @@ def hidden_sql(split, now, rule):
     """
     upcoming = upcoming_sql(rule, now, idx_of("c.s_id"), idx_of("m.last_s_id"),
                             "coalesce(p.planned_ar, p.planned_dp)")
-    window = (f"c.snapshot_time < timestamp '{now}' + interval 1 minute "
+    window = (f"c.snapshot_time < {known_until(now)} "
               f"and c.snapshot_time >= timestamp '{now}' - {HISTORY}")
     return f"""
     , asked_trains as (
