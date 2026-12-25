@@ -27,11 +27,9 @@ class LightGBMModel(BaseModel):
 
         return X
 
-    def fit(self, X, y, eval_set, sample_weight, early_stopping_rounds=None):
-        self.categories = {c: sorted(X[c].unique()) for c in self.cat_features}
-        X_val, y_val = eval_set
-        self.model.fit(self._prepare(X), y, eval_X = self._prepare(X_val), eval_y = y_val,
-                       sample_weight=sample_weight, callbacks=[early_stopping(100, verbose=False)])
+    def fit(self, X, y, sample_weight):
+        self.categories = {c: sorted(X[c].dropna().unique()) for c in self.cat_features}
+        self.model.fit(self._prepare(X), y, sample_weight=sample_weight,)
         return self
 
     def predict(self, X):

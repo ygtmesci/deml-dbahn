@@ -15,8 +15,8 @@ class CatBoostModel(BaseModel):
         self.model = CatBoostRegressor(iterations=1000, learning_rate=learning_rate, depth=8,
                                        loss_function="MAE", verbose=False, allow_writing_files=False)
 
-    def fit(self, X, y, eval_set, sample_weight, early_stopping_rounds=None):
-        self.model.fit(X, y, eval_set=eval_set, cat_features=self.cat_features, sample_weight=sample_weight, early_stopping_rounds=early_stopping_rounds)
+    def fit(self, X, y, sample_weight):
+        self.model.fit(X, y, cat_features=self.cat_features, sample_weight=sample_weight)
         return self
 
     def predict(self, X):

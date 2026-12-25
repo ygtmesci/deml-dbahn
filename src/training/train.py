@@ -34,7 +34,7 @@ catboost_model = CatBoostModel(cat_features=CAT)
 models = [xgboost_model, lightgbm_model, catboost_model]
 
 for model in models:
-    model.fit(X_tr, y_tr, sample_weight=w_tr, eval_set=(X_va, y_va), early_stopping_rounds=100)
+    model.fit(X_tr, y_tr, sample_weight=w_tr)
 
 for m in (base, xgboost_model, lightgbm_model, catboost_model):
     print(m.model_name, np.mean(np.abs(y_va - m.predict(X_va))))

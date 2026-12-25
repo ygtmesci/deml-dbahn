@@ -28,12 +28,10 @@ class XGBoostModel(BaseModel):
 
         return X
 
-    def fit(self, X, y, eval_set, sample_weight, early_stopping_rounds=None):
+    def fit(self, X, y, sample_weight):
         self.categories = {c: sorted(X[c].dropna().unique()) for c in self.cat_features}
 
-        X_val, y_val = eval_set
-        eval_set = [(self._prepare(X_val), y_val)]
-        self.model.fit(self._prepare(X), y, eval_set=eval_set, verbose=False, sample_weight=sample_weight)
+        self.model.fit(self._prepare(X), y, verbose=False, sample_weight=sample_weight)
         
         return self
 
