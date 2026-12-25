@@ -27,3 +27,6 @@ Task.pdf
 
 # Database credentials
 *credentials*.env
+
+# Weights
+weights/
